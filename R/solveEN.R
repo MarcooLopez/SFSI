@@ -8,6 +8,7 @@ solveEN <- function(Sigma, Gamma, alpha = 1, lambda = NULL, nlambda = 100,
                     eps = .Machine$double.eps*100, verbose = FALSE)
 {
     precision.format <- match.arg(precision.format)
+
     alpha <- as.numeric(alpha)
     scale <- as.logical(scale)
     tol <- as.numeric(tol)
@@ -35,7 +36,7 @@ solveEN <- function(Sigma, Gamma, alpha = 1, lambda = NULL, nlambda = 100,
     scaleb <- TRUE
     if(scale){
       sdx <-  sqrt(diag(Sigma))
-      cov2cor2(Sigma, inplace=TRUE)     # Equal to Sigma=cov2cor(Sigma) but faster
+      Sigma <- SFSI::cov2cor(Sigma)     # Equal to Sigma=cov2cor(Sigma) but faster
       Gamma <- sweep(Gamma, 1L, sdx, FUN="/")
     }else{
       if(is.null(sdx)){
@@ -147,7 +148,9 @@ solveEN <- function(Sigma, Gamma, alpha = 1, lambda = NULL, nlambda = 100,
       out$lambda <- out$lambda[[1]]
       out$niter <- out$niter[[1]]
       out$error <- out$error[[1]]
-      out$beta <- as.matrix(out$beta[[1]])
+      if(!is.null(out$beta[[1]])){
+        out$beta <- as.matrix(out$beta[[1]])
+      }
     }
 
     if(flagsave){

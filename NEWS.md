@@ -1,3 +1,9 @@
+### Version 1.4.2 (Dec-01-2026)
+
+  - New argument 'save.beta' in function 'SGP(...,save.beta = FALSE)' can be passed to whether save effects as binary files when outputs are saved as per argument 'SGP(...,save.at = NULL)'
+  - Scaling of matrix 'Sigma' in 'solveEN' and 'LARS' functions is done with inplace=FALSE, i.e., cov2cor2(Sigma, inplace=FALSE).
+  - New argument 'squared' in function 'cov2dist(...,squared = FALSE)' can be passed to provide either squared (d^2) or non-squared distance (d)
+
 ### Version 1.4.1 (Aug-23-2024)
 
   - Some warnings were fixed in the documentation as required by CRAN.
@@ -30,7 +36,7 @@
   - Function 'fitBLUP' allows the solution of the mixed model for multiple traits when input 'y' has more than one column
   - Function 'getGenCov' allows the calculation of all pairs of columns of input 'y' so a genetic covariance matrix can be formed
   - Function 'SSI' is extended to the multi-trait case if input 'y' has more than one column. In this case within-trait genetic/residual covariances varU and varE are calculated using function 'getGenCov' when are not provided
-  - Arguments 'trn' and 'tst' in function 'SSI(...,trn,tst)' can be be now passed as 'SSI(...,trn_tst)', where 'trn_tst' can be a vector with 0's (for tst) and 1's (for trn)
+  - Arguments 'trn' and 'tst' in function 'SSI(...,trn,tst)' can be now passed as 'SSI(...,trn_tst)', where 'trn_tst' can be a vector with 0's (for tst) and 1's (for trn)
   - New function 'prune' added (see manual)
   - New functions to work with triangular matrices added (see manual)
 

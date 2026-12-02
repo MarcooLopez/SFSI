@@ -1,6 +1,71 @@
 #include "SFSI.h"
 
 //====================================================================
+// Set a value to a vector.
+// First n entries of vector x will be set a value of given type
+//====================================================================
+void dsetvalue(int n, double *x, double value)
+{
+    int m, i;
+
+    /* Clean-up loop so remaining vector length is a multiple of 5.  */
+    m = n % 5;
+    if(m != 0){
+       for(i=0; i<m; i++){
+          x[i] = value;
+       }
+       if(n < 5){
+          return;
+       }
+    }
+    for(i=m; i<n; i+=5)
+    {
+       x[i] = value;
+       x[i+1] = value;
+       x[i+2] = value;
+       x[i+3] = value;
+       x[i+4] = value;
+    }
+}
+
+//====================================================================
+
+void isetvalue(int n, int *x, int value)
+{
+    int m, i;
+
+    /* Clean-up loop so remaining vector length is a multiple of 5.  */
+    m = n % 5;
+    if(m != 0){
+       for(i=0; i<m; i++){
+          x[i] = value;
+       }
+       if(n < 5){
+          return;
+       }
+    }
+    for(i=m; i<n; i+=5)
+    {
+       x[i] = value;
+       x[i+1] = value;
+       x[i+2] = value;
+       x[i+3] = value;
+       x[i+4] = value;
+    }
+}
+
+//====================================================================
+
+void isetvalueseq(int n, int *x, int a)
+{
+    int i;
+
+    for(i=0; i<n; i++){
+       x[i] = i + a;
+    }
+}
+
+//====================================================================
 // Performs the following vector update:
 //       dy[iy[j]] <- a * dx[ix[j]] + dy[iy[j]],    j = 1,2,...,n
 //

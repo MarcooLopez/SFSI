@@ -24,6 +24,10 @@ For \code{predict} and \code{summary} methods:
 \itemize{
  \item \code{y}: (numeric vector) An optional response vector
 }
+For \code{summary} method:
+\itemize{
+ \item \code{all}: (TRUE/FALSE) Whether produce a detailed summary including within trait summary from multi-trait analysis 
+}
 }
 }
 \value{

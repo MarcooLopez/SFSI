@@ -1,12 +1,12 @@
 
 \name{2. Covariance matrix transformations}
 \alias{cov2dist}
-\alias{cov2cor2}
+\alias{cov2cor}
 \title{Conversion of a covariance matrix to a distance/correlation matrix}
 \usage{
-cov2dist(A, a = 1, inplace = FALSE)
+cov2dist(A, a = 1, squared = FALSE, inplace = FALSE)
 
-cov2cor2(A, a = 1, inplace = FALSE)
+cov2cor(A, a = 1, squared = FALSE, inplace = FALSE)
 
 }
 \arguments{
@@ -15,7 +15,9 @@ cov2cor2(A, a = 1, inplace = FALSE)
 \item{inplace}{\code{TRUE} or \code{FALSE} to whether operate directly on the input matrix.
 When \code{TRUE} no result is produced but the input \code{A} is modified. Default \code{inplace=FALSE}}
 
-\item{a}{(numeric) A number to multiply the whole resulting matrix by. Default \code{a = 1}}
+\item{a}{(numeric) A number to multiply the resulting matrix by. Default \code{a = 1}}
+
+\item{squared}{\code{TRUE} or \code{FALSE} to whether return the resulting matrix to the power 2. Default \code{squared = FALSE}}
 
 }
 \value{
@@ -65,7 +67,7 @@ Variances are obtained from the diagonal values while covariances are obtained f
   require(SFSI)
   data(wheatHTP)
   
-  X = scale(M)[1:100,]/sqrt(ncol(M))
+  X = scale(M[1:100,])/sqrt(ncol(M))
   A = tcrossprod(X)        # A 100x100 covariance matrix 
   
   # Covariance matrix to distance matrix
@@ -75,9 +77,9 @@ Variances are obtained from the diagonal values while covariances are obtained f
   max(D-D0)
   
   # Covariance to a correlation matrix
-  R = cov2cor2(A)
+  R = SFSI::cov2cor(A)
   # (it must equal (but faster) to:)
-  R0 = cov2cor(A)
+  R0 = stats::cov2cor(A)
   max(R-R0)
   
   # Inplace calculation

@@ -34,11 +34,15 @@ net <- function(object, K = NULL,
   if(isSGP){
     n <- object$n
     q <- object$ntraits
-    if(is.null(nsup)) nsup <- summary.SGP(object)$optCOR['nsup']
-    if(0 > nsup | nsup > range(object$nsup)[2]){
-      stop("Parameter 'nsup' must be greater than zero and no greater than 'trn' size")
+    if(object$nlambda == 1L){
+      X <- as.matrix(coef.SGP(object))
+    }else{
+      if(is.null(nsup)) nsup <- summary.SGP(object)$optCOR['nsup']
+      if(0 > nsup | nsup > range(object$nsup)[2]){
+        stop("Parameter 'nsup' must be greater than zero and no greater than 'trn' size")
+      }
+      X <- as.matrix(coef.SGP(object, nsup=nsup))
     }
-    X <- as.matrix(coef.SGP(object, nsup=nsup))
     symmetric <- FALSE
     xxx <- object$trn
     yyy <- object$tst

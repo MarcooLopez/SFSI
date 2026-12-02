@@ -3,7 +3,7 @@ PKG_LIBS =  $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
 PKG_CFLAGS = -I.
 
 R_SOURCES = \
-			c_functions.o \
+			c_binary_file.o \
 			c_cov2cor.o \
 			c_cov2dist.o \
 			c_lars.o \
@@ -12,7 +12,8 @@ R_SOURCES = \
 			c_blup.o \
 			c_prune.o \
 			init.o \
-			utils.o
+			utils.o \
+			utils_triangular.o
 
 OBJECTS = $(R_SOURCES)
 

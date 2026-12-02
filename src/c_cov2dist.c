@@ -9,12 +9,13 @@
 //
 //    A:       Covariance matrix of dimension n
 // ----------------------------------------------------------
-SEXP R_cov2dist(SEXP n_, SEXP a_, SEXP A_)
+SEXP R_cov2dist(SEXP n_, SEXP a_, SEXP A_, SEXP squared_)
 {
     long long i, j;
 
     int n = INTEGER_VALUE(n_);
     double a = NUMERIC_VALUE(a_);
+    int squared = asLogical(squared_);
 
     double *v = (double *) R_alloc(n, sizeof(double)); // Variances: Diagonal values
 
@@ -26,10 +27,20 @@ SEXP R_cov2dist(SEXP n_, SEXP a_, SEXP A_)
       A[n*j + j] = 0;
     }
 
-    for(j=0; j<n-1; j++){
-      for(i=j+1; i<n; i++){
-        A[n*j + i] = a*sqrt(v[i]+v[j] -2*A[n*j + i]);
-        A[n*i + j] = a*sqrt(v[i]+v[j] -2*A[n*i + j]);
+    if(squared){
+      for(j=0; j<n-1; j++){
+        for(i=j+1; i<n; i++){
+          A[n*j + i] = a*(v[i]+v[j] -2*A[n*j + i]);
+          A[n*i + j] = a*(v[i]+v[j] -2*A[n*i + j]);
+        }
+      }
+
+    }else{
+      for(j=0; j<n-1; j++){
+        for(i=j+1; i<n; i++){
+          A[n*j + i] = sqrt(a*(v[i]+v[j] -2*A[n*j + i]));
+          A[n*i + j] = sqrt(a*(v[i]+v[j] -2*A[n*i + j]));
+        }
       }
     }
 

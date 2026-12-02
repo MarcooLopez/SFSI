@@ -10,9 +10,9 @@ SGP(y = NULL, X = NULL, b = NULL, Z = NULL, K = NULL,
     alpha = 1, lambda = NULL, nlambda = 100,
     lambda.min = .Machine$double.eps^0.5,
     common.lambda = TRUE, subset = NULL, tol = 1E-4,
-    maxiter = 500, method = c("REML","ML"), tag = NULL,
-    save.at = NULL, precision.format = c("single","double"),
-    mc.cores = 1L, verbose = 2)
+    maxiter = 500, method = c("REML","ML"), save.at = NULL, 
+    save.beta = FALSE, precision.format = c("single","double"),
+    tag = NULL, mc.cores = 1L, verbose = 2)
     
 SGP.CV(y, X = NULL, b = NULL, Z = NULL, K,
        trn = NULL, varU = NULL, varE = NULL,
@@ -77,6 +77,8 @@ to a minimum equal to zero. If \code{alpha = 0} the grid is generated starting f
 \item{tol}{(numeric) Maximum error between two consecutive solutions of the CD algorithm to declare convergence}
 
 \item{maxiter}{(integer) Maximum number of iterations to run the CD algorithm at each lambda step before convergence is reached}
+
+\item{save.beta}{\code{TRUE} or \code{FALSE} to whether save regression coefficients matrix}
 
 \item{save.at}{(character) Path where files (regression coefficients and output object) are to be saved (this may include a prefix added to the files). Default \code{save.at = NULL} will no save any results and they are returned in the output object. No regression coefficients are saved for function 'SGP.CV'}
 

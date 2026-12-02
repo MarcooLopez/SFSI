@@ -11,7 +11,7 @@ Prune(X, alpha = 0.95,
 \arguments{
 \item{X}{(numeric matrix) A matrix with observations in rows and features (e.g., SNPs) in columns}
 
-\item{alpha}{(numeric) R-squared threshold used to determine connected sets}
+\item{alpha}{(numeric vector) R-squared threshold used to determine connected sets}
 
 \item{pos}{(numeric vector) Optional vector with positions (e.g., bp) of features}
 
@@ -24,18 +24,14 @@ Prune(X, alpha = 0.95,
 \item{verbose}{\code{TRUE} or \code{FALSE} to whether show progress}
 }
 \value{
-Returns a list object that contains the elements:
-\itemize{
-  \item \code{prune.in}: (vector) indices of selected (unconnected) features.
-  \item \code{prune.out}: (vector) indices of dropped out features.
-}
+Returns a TRUE/FALSE vector object with TRUE indicating the pruned-in columns in \code{X}. If \code{alpha} contains more than one value, the output is a matrix where each column is associated to each value in \code{alpha} 
 }
 \description{
 Pruning features using an R-squared threshold and maximum distance 
 }
 \details{
 The algorithm identifies sets of connected features as those that share an 
-\ifelse{html}{\out{R<sup>2</sup> > &alpha;}}{\eqn{R^2>\alpha}{R^2 > alpha}} and retains
+\ifelse{html}{\out{R<sup>2</sup> >= &alpha;}}{\eqn{R^2>=\alpha}{R^2 >= alpha}} and retains
 only one feature (first appearance) for each set.
 
 The sets can be limited to lie within a distance less or equal to a \code{d.max} value.
@@ -55,11 +51,11 @@ The sets can be limited to lie within a distance less or equal to a \code{d.max}
   plot(nw1, show.names=TRUE)
 
   # Get pruned features
-  res = Prune(X, alpha=R2thr)
+  pruned = Prune(X, alpha=R2thr)
 
   # See selected (unconnected) features
-  nw2 = net(R2[res$prune.in,res$prune.in], delta=R2thr) 
-  nw2$xy = nw1$xy[res$prune.in,]
+  nw2 = net(R2[pruned,pruned], delta=R2thr) 
+  nw2$xy = nw1$xy[pruned,]
   plot(nw2, show.names=TRUE)
 
 }

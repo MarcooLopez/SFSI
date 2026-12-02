@@ -5,10 +5,10 @@
 \title{Read and combine SGP outputs}
 \usage{
 read_SGP(path = ".", type = NULL,
-         file.ext = ".RData", verbose = TRUE)
+         file.ext = ".rds", verbose = TRUE)
 
 read_summary(path = ".", type = NULL,
-             file.ext = ".RData", verbose = TRUE)
+             file.ext = ".rds", verbose = TRUE)
 }
 \arguments{
 \item{path}{(character) Path where output files were saved. This may include a prefix}

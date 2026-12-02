@@ -88,13 +88,11 @@ SEXP R_updatebeta_sparse(SEXP XtX_, SEXP Xty_,
     double *bout = (double *) R_alloc(p, sizeof(double));  // Output
     double *XtyHatNoj = (double *) R_alloc(p, sizeof(double)); // XtyHatNoj[j] = {XtX[,j]'b - XtX[j,j]b[j]}
 
-    for(k=0; k<nlambda; k++){
-      df[k] = p;
-    }
+    isetvalue(nlambda, df, p);
 
     if(Rf_isNull(b0_)){
-      memset(b, 0, sizeof(double)*p);          // Initialize all b[j] to zero
-      memset(XtyHatNoj, 0, sizeof(double)*p);  // All XtyHatNoj[j] are also zero
+      dsetvalue(p, b, 0);          // Initialize all b[j] to zero
+      dsetvalue(p, XtyHatNoj, 0);  // All XtyHatNoj[j] are also zero
     }else{
       PROTECT(b0_ = AS_NUMERIC(b0_));
       memcpy(b, NUMERIC_POINTER(b0_), sizeof(double)*p);

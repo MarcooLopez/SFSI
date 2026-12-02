@@ -568,7 +568,7 @@ map_set <- function(i = NULL, j = NULL, n = length(i), x = NULL, y = NULL,
   if(is.null(labels)){
     MAP$label <- MAP$i
   }else{
-    stopifnot(length(labels) == n)
+    stopifnot(length(labels) == length(table(MAP$i)))
     MAP$label <- labels[MAP$i]
   }
   MAP$label_j <- paste0(MAP$label,"_",MAP$j)
@@ -594,42 +594,47 @@ get_summary_nsup <- function(object, tst = NULL, map = NULL,
   map_trn <- map[object$trn,]
   map_tst <- map[tst,]
 
-  out <- expand.grid(SSI=paste0("SSI.",seq(nlambda)), trait=seq(ntraits))
-  out <- data.frame(out, matrix(NA, nrow=nrow(out), ncol=ntraits))
-  colnames(out) <- c("SSI","trait",names_nsup)
-  ID <- paste(out$SSI,out$trait)
+  # Checkpoint for regression coefficients
+  if(is.null(object$file_beta) & is.null(object$beta)){
+    message("No regression coefficients were found.",
+            " 'nsup' summary was not calculated")
+    out <- NULL
 
-  #nsup0 <- matrix(NA, nrow=ntraits, ncol=ntraits)
-  #for(ilambda in 1:nlambda){
-  #  SSIname <- paste0("SSI.",ilambda)
-  #  b <- coef.SSI(object, ilambda=ilambda)
-  #  for(i in 1:ntraits){
-  #    b0 <- b[map_tst$j==i,,drop=F]
-  #    for(j in 1:ntraits){
-  #      nsup0[i,j] <- mean(apply(b0[,map_trn$j==j,drop=F],1,function(x)sum(abs(x)>eps)))
-  #    }
-  #  }
-  #  out[match(paste(SSIname,seq(ntraits)), ID),names_nsup] <- nsup0
-  #}
-  SS <- lapply(1:ntraits, function(j) matrix(0,nrow=nlambda,ncol=ntraits))
-  for(iy in seq_along(tst)){
-    b <- coef.SGP(object, iy=iy)
-    tt <- do.call(cbind,lapply(1:ntraits, function(j){
-      apply(b[map_trn$j==j,,drop=F],2,function(x)sum(abs(x)>eps))
-    }))
-    itrait <- map_tst[iy,"j"]
-    SS[[itrait]] <- SS[[itrait]] + tt
+  }else{
+    out <- expand.grid(SSI=paste0("SSI.",seq(nlambda)), trait=seq(ntraits))
+    out <- data.frame(out, matrix(NA, nrow=nrow(out), ncol=ntraits))
+    colnames(out) <- c("SSI","trait",names_nsup)
+    ID <- paste(out$SSI,out$trait)
+
+    #system.time({
+    SS <- lapply(1:ntraits, function(j) matrix(0,nrow=nlambda,ncol=ntraits))
+    ss <- matrix(0,nrow=nlambda,ncol=ntraits)
+    for(iy in seq_along(tst)){
+      b <- coef.SGP(object, iy=iy)
+      #ss <- do.call(cbind,lapply(1:ntraits, function(j){
+      #  apply(b[map_trn$j==j,,drop=F],2,function(x)sum(abs(x)>eps))
+      #}))
+      for(j in 1:ntraits){
+        ss[,j] <- apply(b[map_trn$j==j,,drop=F],2,function(x)sum(abs(x)>eps))
+      }
+      itrait <- map_tst[iy,"j"]
+      SS[[itrait]] <- SS[[itrait]] + ss
+    }
+    #})
+
+    # Take the average
+    for(i in 1:ntraits){
+      SS[[i]] <- SS[[i]]/sum(map_tst$j==i)
+    }
+
+    # lapply(SS,function(x)x[ilambda,])
+    for(ilambda in 1:nlambda){
+      SSIname <- paste0("SSI.",ilambda)
+      nsup0 <- do.call(rbind,lapply(SS,function(x)x[ilambda,]))
+      out[match(paste(SSIname,seq(ntraits)), ID),names_nsup] <- nsup0
+    }
   }
-  # Take the average
-  for(i in 1:ntraits){
-    SS[[i]] <- SS[[i]]/sum(map_tst$j==i)
-  }
-  # lapply(SS,function(x)x[ilambda,])
-  for(ilambda in 1:nlambda){
-    SSIname <- paste0("SSI.",ilambda)
-    nsup0 <- do.call(rbind,lapply(SS,function(x)x[ilambda,]))
-    out[match(paste(SSIname,seq(ntraits)), ID),names_nsup] <- nsup0
-  }
+
   return(out)
 }
 
@@ -856,33 +861,67 @@ get_net <- function(X, MAP, symmetric, K = NULL,
 }
 
 #====================================================================
+# Emulate ggplot2 default color palette
+#====================================================================
+
+gg_color_hue <- function(n) {
+  hues = seq(15, 375, length = n + 1)
+  grDevices::hcl(h = hues, l = 65, c = 100)[1:n]
+}
+
+#====================================================================
 
 mytheme <- function(){
   ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major = ggplot2::element_blank(),
-      plot.title = ggplot2::element_text(hjust=0.5),
+      plot.title = ggplot2::element_text(size=11, face="bold", hjust=0.5),
+      #legend.justification = c(1,0),
+      #legend.position = c(0.99,0.01),
+      axis.text = ggplot2::element_text(size=8.0),
+      axis.title = ggplot2::element_text(size=10.5),
+      axis.title.y.right = ggplot2::element_text(vjust=1.6),
+      legend.title = ggplot2::element_text(size=9.0),
+      legend.text = ggplot2::element_text(size=8.0),
+      legend.margin = ggplot2::margin(t=0.2,r=0.2,b=0.2,l=0.2,unit='line'),
       legend.background = ggplot2::element_rect(fill="gray95"),
       legend.box.spacing = ggplot2::unit(0.4, "lines"),
       legend.key.size = ggplot2::unit(0.85, "lines"),
-      legend.text = ggplot2::element_text(size=8),
-      #legend.justification = c(1,0),
-      #legend.position = c(0.99,0.01),
-      legend.title = ggplot2::element_blank(),
-      legend.margin = ggplot2::margin(t=-0.2,r=0.2,b=0.2,l=0.2,unit='line'),
-      strip.text.x = ggplot2::element_text(size=8.5, margin=ggplot2::margin(t=1.3,b=1.3)),
-      axis.title.y.right = ggplot2::element_text(vjust = 1.6)
+      strip.text.x = ggplot2::element_text(size=8.0, margin=ggplot2::margin(t=1.3,b=1.3))
     )
 }
 
 #====================================================================
 
-.onAttach <- function(libname, pkgname){
+.check_package <- function(pkg, version = NULL){
+    fail <- FALSE
 
+    if(requireNamespace(pkg, quietly=TRUE)){
+      if(!is.null(version) && (utils::packageVersion(pkg)<base::package_version(version))){
+        fail <- TRUE
+      }
+    }else{
+      fail <- TRUE
+    }
+
+    if(fail){
+      stop(
+          sprintf("Package '%s'%s is required.",
+                  pkg,
+                  ifelse(is.null(version),"",paste0(" version ",version," or later"))),
+          call. = FALSE
+        )
+    }
+}
+
+#====================================================================
+
+.onAttach <- function(libname, pkgname){
   addsp <- function(n)paste(rep(" ",n), collapse="")
 
-  tmp <- paste0("Version: ",utils::packageVersion(pkgname),
-                " (",utils::packageDate(pkgname),")")
+  currentVer <- as.character(utils::packageVersion(pkgname))
+
+  tmp <- paste0("Version: ",currentVer," (",utils::packageDate(pkgname),")")
 
   packageStartupMessage("
   |===============================================================|
@@ -903,20 +942,23 @@ mytheme <- function(){
   |                                                               |
   |===============================================================|")
 
-  suppressWarnings(out <- utils::old.packages(repos="https://cloud.r-project.org"))
-  if(pkgname %in% rownames(out)){
-    packageStartupMessage("
-    Note: New version ",out[pkgname,"ReposVer"],
-    " of this package is available on CRAN")
+  # Check for new version on CRAN
+  tmp <- utils::available.packages(repos="https://cloud.r-project.org")
+  if(ifelse(is.null(tmp),FALSE,pkgname%in%rownames(tmp))){
+    newVer <- as.character(tmp[pkgname,"Version"])
+    if(utils::compareVersion(newVer,currentVer) > 0){
+      packageStartupMessage(" Note: New version ",newVer,
+                            " of this package is available on CRAN")
+    }
   }
 
-  packageStartupMessage("
-  Main changes from v1.3.1 version:
-    - Function SSI() is replaced by SGP(), and SSI.CV() by SGP.CV()
-    - Training and testing sets are defined using integer vectors as
-      'SGP(..., trn, tst)'. In the former version they were defined using
-      a TRUE/FALSE vector 'SSI(..., trn_tst)'
-    - In cross-validation, training set is defined as 'SGP.CV(..., trn)'
-    - Method 'fitted' is replaced by method 'predict'
-  ")
+  #packageStartupMessage("
+  #Main changes from v1.3.1 version:
+  #  - Function SSI() is replaced by SGP(), and SSI.CV() by SGP.CV()
+  #  - Training and testing sets are defined using integer vectors as
+  #    'SGP(..., trn, tst)'. In the former version they were defined using
+  #    a TRUE/FALSE vector 'SSI(..., trn_tst)'
+  #  - In cross-validation, training set is defined as 'SGP.CV(..., trn)'
+  #  - Method 'fitted' is replaced by method 'predict'
+  #")
 }

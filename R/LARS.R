@@ -24,7 +24,7 @@ LARS <- function(Sigma, Gamma, method = c("LAR","LASSO"),
   scaleb <- TRUE
   if(scale){
     sdx <-  sqrt(diag(Sigma))
-    cov2cor2(Sigma, inplace=TRUE)     # Equal to Sigma=cov2cor(Sigma) but faster
+    Sigma <- SFSI::cov2cor(Sigma)     # Equal to Sigma=cov2cor(Sigma) but faster
     Gamma <- sweep(Gamma, 1L, sdx, FUN="/")
   }else{
     if(is.null(sdx)){
@@ -114,7 +114,9 @@ LARS <- function(Sigma, Gamma, method = c("LAR","LASSO"),
   if(q == 1L){
     out$nsup <- out$nsup[[1]]
     out$lambda <- out$lambda[[1]]
-    out$beta <- as.matrix(out$beta[[1]])
+    if(!is.null(out$beta[[1]])){
+      out$beta <- as.matrix(out$beta[[1]])
+    }
   }
 
   if(flagsave){

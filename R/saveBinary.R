@@ -8,9 +8,7 @@ saveBinary <- function(X, file = paste0(tempdir(),"/file.bin"),
   precision.format <- match.arg(precision.format)
 
   dm <- dim(X)
-  if(length(dm) == 2L){
-    X <- as.matrix(X)
-  }else{
+  if(length(dm) != 2L){
     dm <- c(length(X),0)
   }
 

@@ -148,7 +148,7 @@ path.plot <- function(object, K = NULL, i = NULL,
     }
 
     if(prune & (nrow(b0)>1)){
-      tmp <- Prune(t(b0), alpha=cor.max^2)$prune.in
+      tmp <- Prune(t(b0), alpha=cor.max^2)
       indexOK <- indexOK[tmp]
       b0 <- b0[tmp, ,drop=FALSE]
     }
@@ -181,6 +181,7 @@ path.plot <- function(object, K = NULL, i = NULL,
   labels2 <- sprintf('%.2f', breaks0)
 
   if(flagKinship){
+    .check_package("viridis")
     pp <- ggplot2::ggplot(dat, ggplot2::aes(-log(lambda),beta,color=Kij,group=path)) +
           ggplot2::labs(color=expression(k[ij])) +
           viridis::scale_color_viridis(direction = -1) +

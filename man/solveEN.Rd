@@ -57,7 +57,7 @@ Default \code{nsup.max = NULL} will calculate solutions for the entire lambda gr
 
 \item{sparse}{\code{TRUE} or \code{FALSE} to whether matrix \code{Sigma} is sparse with entries being zero or near-zero}
 
-\item{eps}{(numeric) A numerical zero to determine if entries are near-zero. Default is the machine precision}
+\item{eps}{(numeric) A numerical zero to determine if entries are near-zero (sparse). Default is the machine precision}
 
 \item{verbose}{\code{TRUE} or \code{FALSE} to whether printing progress}
 }

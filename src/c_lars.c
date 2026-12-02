@@ -247,8 +247,8 @@ SEXP R_lars(SEXP XtX_, SEXP Xty_,
     double *rhs = (double *) R_alloc(p, sizeof(double));
     double *w = (double *) R_alloc(p, sizeof(double));
 
-    memset(b, 0, p*sizeof(double));        // Initialize all coefficients to zero
-    memset(df, 0, nsteps*sizeof(int));
+    dsetvalue(p, b, 0);              // Initialize all coefficients to zero
+    isetvalue(nsteps, df, 0);
 
     //Rprintf("Initializing first column of B to zero ...\n");
     if(save){
@@ -261,14 +261,12 @@ SEXP R_lars(SEXP XtX_, SEXP Xty_,
         }
       }
     }else{
-      memset(B, 0, p*sizeof(double));
+      dsetvalue(p, B, 0);
     }
 
-    for(j=0; j<p; j++){
-      inactive[j] = j;
-      im[j] = j;
-      z[j] = 1;
-    }
+    isetvalueseq(p, inactive, 0);
+    isetvalueseq(p, im, 0);
+    dsetvalue(p, z, 1);
 
     F77_NAME(dcopy)(&p, Xty, &inc1, rhs, &inc1); //  rhs <- Xty
     int nactive = 0;

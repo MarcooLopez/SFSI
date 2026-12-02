@@ -9,13 +9,14 @@
 //
 //    A:       Covariance matrix of dimension n
 // ----------------------------------------------------------
-SEXP R_cov2cor(SEXP n_, SEXP a_, SEXP A_)
+SEXP R_cov2cor(SEXP n_, SEXP a_, SEXP A_, SEXP squared_)
 {
     long long i, j;
     int nOK = 0;
 
     int n = INTEGER_VALUE(n_);
     double a = NUMERIC_VALUE(a_);
+    int squared = asLogical(squared_);
 
     double *sd = (double *) R_alloc(n, sizeof(double)); // Standard deviation (diagonal values)
 
@@ -24,13 +25,24 @@ SEXP R_cov2cor(SEXP n_, SEXP a_, SEXP A_)
 
     for(j=0; j<n; j++){
       sd[j] = sqrt(A[n*j + j]);
-      A[n*j + j] = a*1;
       nOK += isfinite(sd[j]);
+      A[n*j + j] = squared ? pow(a*1,2) : a*1;
     }
-    for(j=0; j<n-1; j++){
-      for(i=j+1; i<n; i++){
-        A[n*j + i] = a*A[n*j + i]/(sd[j]*sd[i]);
-        A[n*i + j] = a*A[n*i + j]/(sd[j]*sd[i]);
+
+    if(squared){
+      for(j=0; j<n-1; j++){
+        for(i=j+1; i<n; i++){
+          A[n*j + i] = pow(a*A[n*j + i]/(sd[j]*sd[i]), 2);
+          A[n*i + j] = pow(a*A[n*i + j]/(sd[j]*sd[i]), 2);
+        }
+      }
+
+    }else{
+      for(j=0; j<n-1; j++){
+        for(i=j+1; i<n; i++){
+          A[n*j + i] = a*A[n*j + i]/(sd[j]*sd[i]);
+          A[n*i + j] = a*A[n*i + j]/(sd[j]*sd[i]);
+        }
       }
     }
 

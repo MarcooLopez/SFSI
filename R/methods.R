@@ -64,6 +64,8 @@ coef.LASSO <- function(object, ...)
     }
   }
 
+  verbose <- ifelse("verbose" %in% names(args0), args0$verbose, FALSE)
+
   #message("'nsup' is NULL: ",is.null(nsup))
   #message("'ilambda' is NULL: ",is.null(ilambda))
   #message("'ilambda' length: ",length(ilambda))
@@ -73,12 +75,12 @@ coef.LASSO <- function(object, ...)
     if(is.null(object$beta)){
       stop("No regression coefficients were found for the input object")
     }
-    if(object$q == 1L){
+    if(object$q == 1L){    # B is a matrix
       BETA <- object$beta
       if(!is.null(ilambda)){
         BETA <- BETA[,ilambda, drop=FALSE]
       }
-    }else{
+    }else{                 # B is a list
       BETA <- object$beta[iy]
       if(!is.null(ilambda)){
         BETA <- lapply(1:length(BETA), function(k) BETA[[k]][,ilambda[k], drop=FALSE])
@@ -94,7 +96,7 @@ coef.LASSO <- function(object, ...)
         indexcol <- ilambda[k]
       }
       BETA[[k]] <- readBinary(gsub("i_\\*.bin$",tmp,object$file_beta),
-                              cols=indexcol, verbose=FALSE)
+                              cols=indexcol, drop=FALSE, verbose=verbose)
     }
   }
 
@@ -102,7 +104,7 @@ coef.LASSO <- function(object, ...)
     if(length(BETA) == 1L){
       BETA <- BETA[[1]]
     }else{
-      if(!is.null(ilambda)){
+      if(!is.null(ilambda) | (object$nlambda==1L)){
         BETA <- t(do.call(cbind,BETA))
       }
     }
@@ -227,7 +229,7 @@ summary.SGP <- function(object, ...)
   nTRN <- c("overall"=length(object$trn))
 
   verbose <- ifelse("verbose" %in% names(args0), args0$verbose, TRUE)
-  simplify <- ifelse("simplify" %in% names(args0), args0$simplify, FALSE)
+  ALL <- ifelse("all" %in% names(args0), args0$all, TRUE)
   if("save.at" %in% names(args0)){
     save.at <- args0$save.at
   }else{
@@ -256,7 +258,6 @@ summary.SGP <- function(object, ...)
     }
 
     if(object$isLOOCV){
-      nsup_trait <- NULL
       yHat <- do.call(rbind,lapply(object$CV,function(x)x$yHat))
       trn <- as.numeric(rownames(yHat))
       stopifnot(length(trn) <= object$TRN)
@@ -273,21 +274,23 @@ summary.SGP <- function(object, ...)
       MSE <- matrix(suppressWarnings(apply(sweep(yHat,1L,yTRN,FUN="-")^2,2,mean)),
                     ncol=1L,dimnames=tmp)
 
-    }else{ # Cross-validation results
+    }else{   # Cross-validation results
       # Average across all folds-CV combinations
       nsup <- Reduce("+",lapply(object$CV,function(x)x$nsup))/nfolds_CV
       lambda <- Reduce("+",lapply(object$CV,function(x)x$lambda))/nfolds_CV
       accuracy <- Reduce("+",lapply(object$CV,function(x)x$accuracy))/nfolds_CV
       MSE <- Reduce("+",lapply(object$CV,function(x)x$MSE))/nfolds_CV
 
+      flag_nsup <- lapply(object$CV,function(x)grep("nsup_trait",names(x),value=TRUE))
+      flag_nsup <- as.logical(length(unlist(flag_nsup)) == nfolds_CV)
       if(object$ntraits > 1L){
-        names_nsup <- paste0("nsup_",1:object$ntraits)
-        nsup_trait <- Reduce("+",lapply(object$CV,function(x)x$nsup_trait[,names_nsup]))/nfolds_CV
-        tmp <- object$CV[[1]]$nsup_trait[,c("SSI","trait")]
-        nsup_trait <- data.frame(tmp, nsup_trait)
+        if(flag_nsup){
+          names_nsup <- paste0("nsup_",1:object$ntraits)
+          nsup_trait <- Reduce("+",lapply(object$CV,function(x)x$nsup_trait[,names_nsup]))/nfolds_CV
+          tmp <- object$CV[[1]]$nsup_trait[,c("SSI","trait")]
+          nsup_trait <- data.frame(tmp, nsup_trait)
+        }
 
-        #map <- map_set_old(object$n, object$ntraits, x=object$trn, y=NULL,
-        #             xlab="trn", ylab="tst")
         map <- map_set(i=object$ID_geno, j=object$ID_trait, x=object$trn, xlab="trn")
         map_trn <- map[object$trn,]
 
@@ -296,7 +299,7 @@ summary.SGP <- function(object, ...)
       }
     }
 
-  }else{
+  }else{   # Full model, no cross-validation
     if("y" %in% names(args0)){
       y <- as.vector(args0$y)
       yHat <- predict.SGP(object, y=y)
@@ -330,7 +333,7 @@ summary.SGP <- function(object, ...)
                   ncol=1L,dimnames=tmp)
 
     nsup1 <- lambda1 <- accuracy1 <- MSE1 <- NULL
-    if(object$ntraits > 1L){  # Calculate MSE and accuracy within response variable
+    if((object$ntraits > 1L)){  # Calculate MSE and accuracy within response variable
       map <- map_set(i=object$ID_geno, j=object$ID_trait, x=object$trn, y=object$tst,
                      xlab="trn", ylab="tst")
       map_trn <- map[object$trn,]
@@ -346,14 +349,19 @@ summary.SGP <- function(object, ...)
         nsup1[,j] <- colMeans(object$nsup[index,,drop=F])
         lambda1[,j] <- colMeans(object$lambda[index,,drop=F])
 
-        #yHat0 <- yHat[map0$index_set,,drop=F]
         yHat0 <- yHat[as.character(map0$index),,drop=F]
         accuracy1[,j] <- drop(suppressWarnings(stats::cor(yHat0,y[map0$index])))
         MSE1[,j] <- suppressWarnings(apply(sweep(yHat0,1L,y[map0$index],FUN="-")^2,2,mean))
       }
 
       # Get nsup_trait: nsup for each trait in tst corresponding to each trait in trn
-      nsup_trait <- get_summary_nsup(object, tst=tst, map=map)
+      if(is.null(object$nsup_trait)){
+        if(ALL){
+          nsup_trait <- get_summary_nsup(object, tst=tst, map=map)
+        }
+      }else{
+        nsup_trait <- object$nsup_trait
+      }
 
       nsup <- cbind(nsup, nsup1)
       lambda <- cbind(lambda, lambda1)
@@ -382,7 +390,8 @@ summary.SGP <- function(object, ...)
   }
 
   # Outputting
-  if(!simplify){
+  names0 <- c("n","ntraits","trait_names","nlambda")
+  #if(ALL){
     # Search for the optimum SGP (across all traits)
     index <- which(colnames(accuracy)=="overall")
     TMP <- data.frame(accuracy=accuracy[,index], MSE=MSE[,index],
@@ -408,24 +417,22 @@ summary.SGP <- function(object, ...)
     }
     out$optMSE <- as.matrix(optMSE)[1,]
 
-    names0 <- c("n","ntraits","trait_names","b","varU","varE","h2","nlambda")
-    tt <- object[names(object) %in% names0]
-    out <- do.call(c, list(tt,list(tag=tag),out))
-  }
+    names0 <- c(names0,"b","varU","varE","h2")
+  #}
+  out <- do.call(c, list(object[names(object) %in% names0],list(tag=tag),out))
 
   class(out) <- class(object)
   attr(out,"type") <- c(attr(object,"type"), "summary")
 
-  if(is.null(save.at)){
-    return(out)
-  }else{
-    outfile <- normalizePath(paste0(save.at,paste(attr(out,"type"),collapse="."),".RData"),
+  if(!is.null(save.at)){
+    outfile <- normalizePath(paste0(save.at,paste(attr(out,"type"),collapse="."),".rds"),
                              mustWork=FALSE)
-    save(out, file=outfile)
+    saveRDS(out, file=outfile)
     if(verbose){
-      message("Results were saved at file: \n   '",outfile,"'")
+      message("Results were saved at file: \n   '",basename(outfile),"'")
     }
   }
+  invisible(out)
 }
 
 #====================================================================
@@ -467,12 +474,37 @@ plot.SGP <- function(..., x.stat = c("nsup","lambda"),
     }else{
       y <- NULL
     }
+
+    ntraits <- unlist(lapply(object,function(fm)fm$ntraits))
+    # A checkpoint when plotting a single trait from the multi-trait analysis
+    if(any(ntraits == 1) & trait != "overall"){
+      trait <- "overall"
+      message("Single-trait SGP: input 'trait' was changed to 'overall'")
+    }
+
+    for(k in 1:length(object)){  # A Checkpoint
+      if(object[[k]]$ntraits > 1L){
+        if(is.null(object[[k]]$trait_names)){
+          trait_names <- as.character(seq(object[[k]]$ntraits))
+        }else{
+          trait_names <- object[[k]]$trait_names
+        }
+        if(!trait %in% c("overall",trait_names)){
+          if(!is.null(object[[k]]$trait_names)){
+            trait_names <- paste0("'",trait_names,"'")
+          }
+          stop("Input 'trait' should be one of ",paste(trait_names,collapse=", "))
+        }
+      }
+    }
+
+    flag_all <- as.logical(trait!="overall")
     for(k in 1:np){
       if(!"summary" %in% attr(object[[k]],"type")){
         if(is.null(object[[k]]$yHat)){
-          object[[k]] <- summary.SGP(object[[k]], y=y, verbose=FALSE)
+          object[[k]] <- summary.SGP(object[[k]], y=y, verbose=FALSE, all=flag_all)
         }else{
-          object[[k]] <- summary.SGP(object[[k]], verbose=FALSE)
+          object[[k]] <- summary.SGP(object[[k]], verbose=FALSE, all=flag_all)
         }
       }
     }
@@ -487,27 +519,6 @@ plot.SGP <- function(..., x.stat = c("nsup","lambda"),
       }
     }
 
-    ntraits <- unlist(lapply(object,function(fm)fm$ntraits))
-    if(any(ntraits == 1) & trait != "overall"){
-      trait <- "overall"
-      message("Single-trait SGP: input 'trait' was changed to 'overall'")
-    }
-
-    for(k in 1:length(object)){
-      if(object[[k]]$ntraits>1){
-        if(is.null(object[[k]]$trait_names)){
-          trait_names <- as.character(seq(object[[k]]$ntraits))
-        }else{
-          trait_names <- object[[k]]$trait_names
-        }
-        if(!trait %in% c("overall",trait_names)){
-          if(!is.null(object[[k]]$trait_names)){
-            trait_names <- paste0("'",trait_names,"'")
-          }
-          stop("Input 'trait' should be one of ",paste(trait_names,collapse=", "))
-        }
-      }
-    }
     nlambda <- unlist(lapply(object,function(fm)fm$nlambda))
     nTRN <- unlist(lapply(object,function(fm)fm$nTRN[trait]))
     nTST <- unlist(lapply(object,function(fm)fm$nTST[trait]))
@@ -542,17 +553,9 @@ plot.SGP <- function(..., x.stat = c("nsup","lambda"),
     }
     if("main" %in% names(args0)) main <- args0$main
 
-    legend.justification <- c(1,ifelse(tolower(y.stat)=="mse",1,0))
-    legend.position <- c(0.99,ifelse(tolower(y.stat)=="mse",0.99,0.01))
-    if("legend.justification" %in% names(args0)){
-      legend.justification <- args0[['legend.justification']]
-    }
-    if("legend.position" %in% names(args0)){
-      legend.position <- args0[['legend.position']]
-    }
-
-    theme0 <- mytheme() + ggplot2::theme(legend.justification = legend.justification,
-                                         legend.position = legend.position)
+    theme0 <- mytheme() +
+              ggplot2::theme(legend.justification = c(1,ifelse(tolower(y.stat)=="mse",1,0)),
+                             legend.position = c(0.99,ifelse(tolower(y.stat)=="mse",0.99,0.01)))
     if(np == 1L){
       theme0 <- theme0 + ggplot2::theme(legend.position = "none")
     }

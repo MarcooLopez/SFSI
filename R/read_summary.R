@@ -1,7 +1,8 @@
 
 #====================================================================
+# type=NULL; file.ext=".rds"; verbose=TRUE
 read_summary <- function(path = ".", type = NULL,
-                         file.ext = ".RData", verbose = TRUE)
+                         file.ext = ".rds", verbose = TRUE)
 {
 
   types <- c("SGP","SGP.CV")
@@ -14,24 +15,32 @@ read_summary <- function(path = ".", type = NULL,
   # Element names to average
   names0 <- c("nTRN","nTST","b","varU","varE","h2","accuracy","MSE","nsup","lambda")
 
-  index1 <- index2<- names1 <- names2 <- NULL
+  index1 <- index2 <- names1 <- names2 <- NULL
   modelparms <- c()
   fm <- out <- NULL
   nfiles <- 0
-  for(k in seq(path))
+  for(k in seq_along(path))
   {
-    out <- errormsg <- msg <- NULL
-    error <- FALSE
-    tryCatch({ out <- read_SGP(path=path[k], type=type,
+    out <- errormsg <- lastmsg <- NULL
+    flagerror <- FALSE
+    tryCatch({ lastmsg <- capture.output({
+                      out <- read_SGP(path=path[k], type=type,
                                file.ext=paste0(".summary",file.ext),
-                               verbose=verbose) },
-             error=function(e){
-                      error <<- TRUE
-                      errormsg <<- conditionMessage(e)
-                   })
-    if(error){
-      stop("At path '",path[k],"'\n",errormsg)
+                               verbose=verbose)
+                             }, type = "message")
+             },
+             error = function(e){
+                       flagerror <<- TRUE
+                       errormsg <<- conditionMessage(e)
+                     }
+             )
+
+    if(flagerror){
+      stop("At path '",path[k],"':\n",errormsg)
     }else{
+      if(verbose & !is.null(lastmsg)){
+        message(" Path[",k,"]: ",lastmsg)
+      }
       if(!is.null(out))
       {
         nfiles <- nfiles + 1
@@ -39,13 +48,13 @@ read_summary <- function(path = ".", type = NULL,
         modelparms <- c(modelparms, paste0(paste0(tmp,"=",unlist(out[tmp])),collapse=", "))
 
         if(!"summary" %in% attr(out,"type")){
-          stop("Output file is not of the type '",paste0(type,", summary"),"'")
+          stop("File is not of the type '",paste0(type,", summary"),"'")
         }
 
         #names1 <- names0[names0 %in% names(out)]
         if(nfiles == 1){
           fm <- out
-          if(fm$ntraits > 1){
+          if((fm$ntraits > 1) & !is.null(fm$nsup_trait)){
             index1 <- grep("^nsup_",colnames(fm$nsup_trait),value=TRUE)
           }
           names1 <- names0[names0 %in% names(out)]
@@ -53,10 +62,10 @@ read_summary <- function(path = ".", type = NULL,
         }else{
           if(length(fm)==length(out)){
             if(length(setdiff(names(fm),names(out)))>0L){
-              stop("Output files contain different elements' names")
+              stop("Files contain different elements' names")
             }
           }else{
-            stop("Output files contain different number of elements")
+            stop("Files contain different number of elements")
           }
           names2 <- names0[names0 %in% names(out)]
           stopifnot(all(names1 == names2))
@@ -64,7 +73,9 @@ read_summary <- function(path = ".", type = NULL,
           for(j in 1:length(names2)){  # sum all factors
             fm[[names2[j]]] <- fm[[names2[j]]] + out[[names2[j]]]
           }
-          if(fm$ntraits > 1){
+          flag1 <- (fm$ntraits > 1) & !is.null(fm$nsup_trait)
+          flag2 <- (out$ntraits > 1) & !is.null(out$nsup_trait)
+          if(flag1 & flag2){
             index2 <- grep("^nsup_",colnames(out$nsup_trait),value=TRUE)
             stopifnot(all(index1 == index2))
             fm$nsup_trait[,index1] <- fm$nsup_trait[,index1] + out$nsup_trait[,index1]
@@ -75,16 +86,19 @@ read_summary <- function(path = ".", type = NULL,
   }
 
   if(length(unique(modelparms))>1L){
-    stop("Results are not from the same model settting: \n",
+    stop("Results are not from the same model setting: \n",
          paste(paste0("    ",unique(modelparms)),collapse="\n"))
   }
 
+  if(nfiles == 0){
+    stop("No file was found")
+  }
   # Take the average
   if(nfiles > 1){
     for(j in 1:length(names1)){  # sum all factors
       fm[[names1[j]]] <- fm[[names1[j]]]/nfiles
     }
-    if(fm$ntraits > 1){
+    if((fm$ntraits > 1) & !is.null(fm$nsup_trait)){
       fm$nsup_trait[,index1] <- fm$nsup_trait[,index1]/nfiles
     }
 
@@ -112,6 +126,11 @@ read_summary <- function(path = ".", type = NULL,
       optMSE <- TMP[index, ,drop=FALSE]
     }
     fm$optMSE <- as.matrix(optMSE)[1,]
+
+    if(verbose){
+      message("A total of ",nfiles," objects of the type '",
+              paste(attr(fm,"type"),collapse=", "),"' were combined")
+    }
   }
 
   return(fm)

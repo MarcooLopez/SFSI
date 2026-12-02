@@ -1,7 +1,7 @@
 
 # Covariance matrix to correlation matrix
 
-cov2cor2 <- function(A, a = 1, inplace = FALSE)
+cov2cor <- function(A, a = 1, squared = FALSE, inplace = FALSE)
 {
    dm <- dim(A)
    if((sum(dm)/2)^2 != length(A)){
@@ -11,6 +11,7 @@ cov2cor2 <- function(A, a = 1, inplace = FALSE)
 
    #isBigMatrix <- bigmemory::is.big.matrix(A)
    isBigMatrix <- FALSE
+
    if(isBigMatrix){
      message(" Routine 'cov2cor' is not implemented yet for 'bigmatrix'")
      #stopifnot(bigmemory::typeof(A) == "double")
@@ -18,11 +19,11 @@ cov2cor2 <- function(A, a = 1, inplace = FALSE)
    }else{
      #dyn.load("c_cov2cor.so")
      if(inplace){
-       tmp <- .Call('R_cov2cor', n, a, A)
+       tmp <- .Call('R_cov2cor', n, a, A, squared)
        #return(tmp)
      }else{
        out <- A[]
-       tmp <- .Call('R_cov2cor', n, a, out)
+       tmp <- .Call('R_cov2cor', n, a, out, squared)
        return(out)
      }
      #dyn.unload("c_cov2cor.so")

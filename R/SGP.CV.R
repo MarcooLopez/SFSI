@@ -81,11 +81,11 @@ SGP.CV <- function(y, X = NULL, b = NULL, Z = NULL, K,
     if(isLOOCV){
       return(fm[c("u","yHat","nsup","lambda")])
     }else{
-      ss <- summary.SGP(fm, simplify=TRUE)
+      ss <- summary.SGP(fm, all=FALSE)
       ss$tst <- tst0
       attr(ss, "type") <- NULL
       remove_beta_files(fm)
-      return(ss)
+      return(ss[c("nTST","nTRN","accuracy","MSE","nsup","lambda")])
     }
   }
 
@@ -159,18 +159,18 @@ SGP.CV <- function(y, X = NULL, b = NULL, Z = NULL, K,
   attr(out, "type") <- "SGP.CV"
 
   # Save outputs if 'save.at' is not NULL
-  if(is.null(save.at)){
-    return(out)
-  }else{
+  if(!is.null(save.at)){
     if(is.null(subset)){
-      outfile <- normalizePath(paste0(save.at,attr(out,"type"),".RData"), mustWork=FALSE)
+      outfile <- normalizePath(paste0(save.at,attr(out,"type"),".rds"), mustWork=FALSE)
     }else{
       prefix <- paste0(save.at,"subset_",subset[1],"_of_",subset[2],"_")
-      outfile <- normalizePath(paste0(prefix,attr(out,"type"),".RData"), mustWork=FALSE)
+      outfile <- normalizePath(paste0(prefix,attr(out,"type"),".rds"), mustWork=FALSE)
     }
-    save(out, file=outfile)
+    #save(out, file=outfile, compress=TRUE)
+    saveRDS(out, file=outfile)
     if(verbose){
-      message("Results were saved at file: \n   '",outfile,"'")
+      message("Results were saved at file: \n   '",basename(outfile),"'")
     }
   }
+  invisible(out)
 }

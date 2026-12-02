@@ -13,8 +13,8 @@
 */
 
 /* .Call calls */
-extern SEXP R_cov2cor(SEXP, SEXP, SEXP);
-extern SEXP R_cov2dist(SEXP, SEXP, SEXP);
+extern SEXP R_cov2cor(SEXP, SEXP, SEXP, SEXP);
+extern SEXP R_cov2dist(SEXP, SEXP, SEXP, SEXP);
 extern SEXP R_lars(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP R_prune(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP R_readBinFile(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -24,8 +24,8 @@ extern SEXP R_updatebeta_sparse(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, 
 extern SEXP R_writeBinFile(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
-    {"R_cov2cor",                (DL_FUNC) &R_cov2cor,                 3},
-    {"R_cov2dist",               (DL_FUNC) &R_cov2dist,                3},
+    {"R_cov2cor",                (DL_FUNC) &R_cov2cor,                 4},
+    {"R_cov2dist",               (DL_FUNC) &R_cov2dist,                4},
     {"R_lars",                   (DL_FUNC) &R_lars,                   11},
     {"R_prune",                  (DL_FUNC) &R_prune,                   7},
     {"R_readBinFile",            (DL_FUNC) &R_readBinFile,             5},

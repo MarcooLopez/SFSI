@@ -4,8 +4,8 @@ SGP.main <- function(y = NULL, X = NULL, b = NULL, K, trn, tst = NULL,
                      alpha = 1, lambda = NULL, nlambda = 100,
                      lambda.min = .Machine$double.eps^0.5,
                      common.lambda = TRUE, subset = NULL, tol = 1E-4,
-                     maxiter = 500, tag = NULL, save.at = NULL,
-                     precision.format = c("single","double"),
+                     maxiter = 500, save.at = NULL, save.beta = FALSE,
+                     precision.format = c("single","double"), tag = NULL,
                      mc.cores = 1L, verbose = 2)
 {
 
@@ -69,7 +69,7 @@ SGP.main <- function(y = NULL, X = NULL, b = NULL, K, trn, tst = NULL,
 
   # Standardize matrices
   sdx <-  sqrt(diag(K11))
-  cov2cor2(K11, inplace=TRUE)
+  SFSI::cov2cor(K11, inplace=TRUE)
   K12 <- sweep(K12, 1L, sdx, FUN = "/")
 
   lambda <- set_lambda(K12, alpha=alpha, lambda=lambda, nlambda=nlambda,
@@ -98,15 +98,17 @@ SGP.main <- function(y = NULL, X = NULL, b = NULL, K, trn, tst = NULL,
             "SGP model using nTST = ",tt,nTST," and nTRN = ",nTRN," records")
   }
 
+  save.at2 <- save.at
+  if(!save.beta) save.at2 <- NULL
+
   out <- solveEN(Sigma=K11, Gamma=K12, alpha=alpha, lambda=lambda, nlambda=nlambda,
                  lambda.min=lambda.min, common.lambda=common.lambda, tol=tol,
-                 maxiter=maxiter, save.at=save.at, fileID=fileID,
+                 maxiter=maxiter, save.at=save.at2, fileID=fileID,
                  mc.cores=mc.cores, precision.format=precision.format,
                  scale=FALSE, sdx=sdx, verbose=verbose)
 
-  if(is.null(y)){
-    u <- yHat <- NULL
-  }else{
+  u <- yHat <- NULL
+  if(!is.null(y)){
     # Adjusted training phenotypes
     if(BLUE){
       yTRN <- y[trn] - Xb[trn]
@@ -152,18 +154,28 @@ SGP.main <- function(y = NULL, X = NULL, b = NULL, K, trn, tst = NULL,
   attr(out, "type") <- "SGP"
 
   # Save outputs if 'save.at' is not NULL
-  if(is.null(save.at)){
-    return(out)
-  }else{
+  if(!is.null(save.at)){
     if(is.null(subset)){
-      outfile <- normalizePath(paste0(save.at,attr(out,"type"),".RData"), mustWork=FALSE)
+      outfile <- normalizePath(paste0(save.at,attr(out,"type"),".rds"), mustWork=FALSE)
     }else{
-      prefix <- paste0("subset_",subset[1],"_of_",subset[2],"_")
-      outfile <- normalizePath(paste0(save.at,prefix,attr(out,"type"),".RData"), mustWork=FALSE)
+      prefix <- paste0(save.at,"subset_",subset[1],"_of_",subset[2],"_")
+      outfile <- normalizePath(paste0(prefix,attr(out,"type"),".rds"), mustWork=FALSE)
     }
-    save(out, file=outfile)
+    if(!save.beta){
+      if(out$ntraits > 1L){
+        out$nsup_trait <- get_summary_nsup(out, tst=as.numeric(rownames(yHat)))
+      }
+      tmp <- out$beta  # save a copy of coefficients
+      out$beta <- NULL
+    }
+    saveRDS(out, file=outfile)
+    if(!save.beta){
+      out$beta <- tmp  # assign the coefficients copy to output
+      out$nsup_trait <- NULL
+    }
     if(verbose>1L){
-      message("Results were saved at file: \n   '",outfile,"'")
+      message("Results were saved at file: \n   '",basename(outfile),"'")
     }
   }
+  invisible(out)
 }

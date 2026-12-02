@@ -133,7 +133,7 @@ dat2 <- do.call(rbind,lapply(split(dat,dat$Mod),function(x)x[which.max(x$acc),])
 if(requireNamespace("ggplot2")){
  ggplot2::ggplot(dat[dat$nsup>1,],ggplot2::aes(-log(lambda),accuracy)) + 
    ggplot2::geom_hline(yintercept=dat["GBLUP",]$accuracy, linetype="dashed") + 
-   ggplot2::geom_line(ggplot2::aes(color=Model),size=1.1) + ggplot2::theme_bw() +
+   ggplot2::geom_line(ggplot2::aes(color=Model),linewidth=1.1) + ggplot2::theme_bw() +
    ggplot2::geom_point(data=dat2,ggplot2::aes(color=Model),size=2.5)
 }
 ```

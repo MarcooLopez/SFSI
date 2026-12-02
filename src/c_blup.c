@@ -316,6 +316,8 @@ double BrentRoots(double x1, double x2,
   return result;
 }
 
+//====================================================================
+
 SEXP R_solve_mixed(SEXP N_, SEXP n_, SEXP nPC_, SEXP ratio_,
                    SEXP Uty_, SEXP UtX_,
                    SEXP d_, SEXP bounds_, SEXP tol_,
@@ -358,9 +360,7 @@ SEXP R_solve_mixed(SEXP N_, SEXP n_, SEXP nPC_, SEXP ratio_,
     double *tmp2 = (double *) R_alloc(intvalue, sizeof(double));
     double *tmp3 = (double *) R_alloc(intvalue, sizeof(double));
 
-    for(j=0; j<n; j++){
-      dbar[j] = 1;
-    }
+    dsetvalue(n, dbar, 1);
 
     double ratio = NA_REAL;
     if(Rf_isNull(ratio_)){ // Perform likelihood maximization

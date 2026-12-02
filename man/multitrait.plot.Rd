@@ -3,11 +3,12 @@
 \alias{multitrait.plot}
 \title{Accuracy vs penalization from multi-trait SGP}
 \usage{
-multitrait.plot(object, trait_names = NULL,
-                x.stat = c("nsup","lambda"),
+multitrait.plot(object, x.stat = c("nsup","lambda"),
                 y.stat = c("accuracy","MSE"), label = x.stat,
-                line.color = "orange", point.color = line.color,
-                point.size = 1.2, nbreaks.x = 6, ...)
+                trait_names = NULL, line.color = "orange",
+                point.color = line.color, area.color = NULL,
+                point.size = 1.2, nbreaks.x = 6, 
+                nbreaks.y2 = NULL, ...)
 
 }
 \arguments{
@@ -19,13 +20,17 @@ multitrait.plot(object, trait_names = NULL,
 
 \item{label}{(character) Similar to \code{x.stat} but to show the value in x-axis for which the y-axis is maximum across traits}
 
+\item{trait_names}{(character) Names of traits to be shown in the plot}
+
 \item{point.color, line.color}{(character) Color of the points and lines}
+
+\item{area.color}{(character vector) Optionally defined colors used for the bands separating the \code{nsup} of each training trait. It can contain attribute \code{names()}. Different groups of colors can be defined by providing different color vectors in a list-type object}
 
 \item{point.size}{(numeric) Size of the points showing the maximum accuracy}
 
 \item{nbreaks.x}{(integer) Number of breaks in the x-axis}
 
-\item{trait_names}{(character) Names of traits to be shown in the plot}
+\item{nbreaks.y2}{(integer) Number of breaks in the right y-axis}
 
 \item{...}{Other arguments for method \code{plot}: 'xlab', 'ylab', 'main', 'lwd', 'xlim', 'ylim'}
 }

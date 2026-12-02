@@ -3,15 +3,15 @@ SGP <- function(y = NULL, X = NULL, b = NULL, Z = NULL, K = NULL,
                 trn = NULL, tst = NULL, varU = NULL, varE = NULL,
                 ID_geno = NULL, ID_trait = NULL, intercept = TRUE,
                 alpha = 1, lambda = NULL, nlambda = 100,
-                lambda.min = .Machine$double.eps^0.5,
-                common.lambda = TRUE, subset = NULL, tol = 1E-4,
-                maxiter = 500, method = c("REML","ML"), tag = NULL,
-                save.at = NULL, precision.format = c("single","double"),
+                lambda.min = .Machine$double.eps^0.5, common.lambda = TRUE,
+                subset = NULL, tol = 1E-4, maxiter = 500,
+                method = c("REML","ML"), save.at = NULL, save.beta = FALSE,
+                precision.format = c("single","double"), tag = NULL,
                 mc.cores = 1L, verbose = 2)
 {
   method <- match.arg(method)
   precision.format <- match.arg(precision.format)
-  # y=Y0[,k]; K=G0; method='REML'; precision.format='double'
+  # y=Y0[,k]; K=G0; method='REML'; precision.format='single'
   # varU=varU0; varE=varE0; subset=c(2,5); save.at=prefix
   if(!is.null(y)){
     if(length(dim(y)) == 2){
@@ -151,8 +151,8 @@ SGP <- function(y = NULL, X = NULL, b = NULL, Z = NULL, K = NULL,
   SGP.main(y=y, X=X, b=b, K=K, trn=trn, tst=tst, varU=varU, varE=varE,
            ID_geno=ID_geno, ID_trait=ID_trait, trait_names=trait_names,
            alpha=alpha, lambda.min=lambda.min, common.lambda=common.lambda,
-           lambda=lambda, nlambda=nlambda, subset=subset, tol=tol,
-           maxiter=maxiter, save.at=save.at, precision.format=precision.format,
+           lambda=lambda, nlambda=nlambda, subset=subset, tol=tol, maxiter=maxiter,
+           save.at=save.at, save.beta=save.beta, precision.format=precision.format,
            mc.cores=mc.cores, tag=tag, verbose=verbose)
 
 }

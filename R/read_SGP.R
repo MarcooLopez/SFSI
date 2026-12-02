@@ -1,15 +1,23 @@
-
+# type = NULL; file.ext = ".rds"; verbose = TRUE
 read_SGP <- function(path = ".", type = NULL,
-                     file.ext = ".RData", verbose = TRUE)
+                     file.ext = ".rds", verbose = TRUE)
 {
-  types <- c("SGP","SGP.CV")
 
-  info <- lapply(types,function(type){
-    pattern <- paste0(type,file.ext)
+  if(length(path) > 1L){
+    path <- path[1]
+    if(verbose){
+      message("Argument 'path' has length > 1 and only the first element will be used")
+    }
+  }
+
+  types <- c("SGP","SGP.CV")
+  info <- lapply(types, function(type){
+    pattern <- paste0(type, file.ext)
     fullpath <- normalizePath(paste0(path,".*",pattern), mustWork=FALSE)
     infolder <- dirname(fullpath)
-    filenames <- basename(grep(pattern=paste0(fullpath,"$"), value=TRUE,
-                               x=list.files(infolder, full.names=TRUE)))
+    #filenames <- basename(grep(pattern=paste0(fullpath,"$"), value=TRUE,
+    #                           x=list.files(infolder, full.names=TRUE)))
+    filenames <- list.files(infolder, pattern=basename(fullpath))
     list(pattern=pattern, infolder=infolder, filenames=filenames)
   })
   names(info) <- types
@@ -20,7 +28,7 @@ read_SGP <- function(path = ".", type = NULL,
   }
   tt <- unlist(lapply(info,function(x)length(x$filenames)>0))
 
-  fm <- out <- NULL
+  fm <- out <- nTST <- dat_nsup <- NULL
   error <- 0
   if(sum(tt) == 2){
     stop("Both 'SGP' and 'SGP.CV' file types were found at the path.\n",
@@ -29,7 +37,7 @@ read_SGP <- function(path = ".", type = NULL,
   if(sum(tt) == 0){
     if(verbose){
       tmp <- paste(paste0("'*",types,file.ext,"'"),collapse=" or ")
-      message("No output file(s) of type/extension ",tmp," was found at the path")
+      message("  No file ",tmp," was found")
     }
     error <- error + 1
   }
@@ -56,22 +64,22 @@ read_SGP <- function(path = ".", type = NULL,
         if(length(nfiles) == 1L){
           fail <- ifelse(length(files)==nfiles,!all(files[index]==seq(nfiles)),TRUE)
           if((length(filenames)!=nfiles) | fail){
-            stop(nfiles," output files with format '",paste0(pp[1],"*",pp[2],nfiles,pp[3]),"'",
+            stop(nfiles," files with format '",paste0(pp[1],"*",pp[2],nfiles,pp[3]),"'",
                  " are expected: ",paste(1:nfiles,collapse=","))
           }
         }else{
-          stop("Output files with different formats were found: \n",
+          stop("Files with different formats were found: \n",
                paste(paste0("    ",pp[1],"*",pp[2],nfiles,pp[3]),collapse="\n"))
 
         }
         filenames <- filenames[index]
       }else{
-        stop("Output files with different formats were found at the path")
+        stop("Files with different formats were found at the path")
       }
 
     }else{
       if(length(filenames)>1){
-        stop("More than one output file with type/extension '*",pattern,"' were found at the path")
+        stop("More than one file with type/extension '*",pattern,"' were found at the path")
       }
     }
 
@@ -82,10 +90,7 @@ read_SGP <- function(path = ".", type = NULL,
 
     for(k in seq(nfiles))
     {
-      tmp <- load(filenames[k], verbose=FALSE)
-      if(tmp[1] != "out"){ # change the name of the object if different from 'out'
-        eval(parse(text = paste0("out <- ",tmp[1])))
-      }
+      out <- readRDS(filenames[k])
       if(!inherits(out, "SGP")){
         stop("Object in file '",basename(filenames[k]),"' is not of the class 'SGP'")
       }
@@ -95,8 +100,33 @@ read_SGP <- function(path = ".", type = NULL,
       isCV[k] <- "SGP.CV" %in% attr(out,"type")
       issummary[k] <- "summary" %in% attr(out,"type")
 
+      # If nsup_trait is found
+      flag_nsup <- FALSE
+      if(!is.null(out$nsup_trait) & !isCV[k] & !issummary[k]){
+        flag_nsup <- TRUE
+        map <- map_set(i=out$ID_geno, j=out$ID_trait, x=out$trn, y=out$tst,
+                       xlab="trn", ylab="tst")
+        map_tst <- map[as.numeric(rownames(out$yHat)),]
+        tt <- factor(as.character(map_tst$j), levels=seq(out$ntraits))
+        nTST0 <- table(tt)
+
+        nsup_trait0 <- out$nsup_trait
+        n0 <- nTST0[nTST0>0]
+        n0 <- as.vector(n0[as.character(nsup_trait0$trait)])
+        dat_nsup0 <- as.matrix(nsup_trait0[,paste0("nsup_",seq(out$ntraits))])
+        dat_nsup0 <- sweep(dat_nsup0, 1L, n0, FUN="*")
+        dat_nsup0[is.na(dat_nsup0)] <- NA
+      }
+
       if(k == 1){
         fm <- out
+
+        # New: If nsup_trait is found
+        if(flag_nsup){
+          nTST <- nTST0
+          dat_nsup <- dat_nsup0
+        }
+
       }else{
         if(isCV[k]){
           fm$CV <- do.call(c, list(fm$CV,out$CV))
@@ -108,12 +138,27 @@ read_SGP <- function(path = ".", type = NULL,
           fm$lambda <- rbind(fm$lambda, out$lambda)
           fm$file_beta <- c(fm$file_beta, out$file_beta)
           fm$fileID <- c(fm$fileID, out$fileID)
+          fm$beta <- do.call(c, list(fm$beta,out$beta))
+
+          # New: If nsup_trait is found
+          if(flag_nsup){
+            nTST <- rbind(nTST, nTST0)
+            tmp <- cbind(as.vector(dat_nsup), as.vector(dat_nsup0))
+            dat_nsup <- matrix(rowSums(tmp, na.rm=TRUE), nrow=nrow(dat_nsup))
+            #dat_nsup <- dat_nsup + dat_nsup0
+          }
         }
       }
       if(verbose){
         message("  Loaded file: '",basename(filenames[k]),"'. Type: ",
                 paste(attr(out,"type"),collapse=", "))
       }
+    }
+    if(flag_nsup){
+      nTST <- colSums(nTST)
+      n0 <- as.vector(nTST[as.character(fm$nsup_trait$trait)])
+      dat_nsup <- sweep(dat_nsup, 1L, n0, FUN="/")
+      fm$nsup_trait[,paste0("nsup_",seq(fm$ntraits))] <- dat_nsup
     }
     if(length(fm$file_beta)>0){
       stopifnot(length(unique(fm$file_beta))==1L)

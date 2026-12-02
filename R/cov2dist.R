@@ -1,7 +1,7 @@
 
 # Covariance matrix to distance matrix
 
-cov2dist <- function(A, a = 1, inplace = FALSE)
+cov2dist <- function(A, a = 1, squared = FALSE, inplace = FALSE)
 {
    dm <- dim(A)
    if((sum(dm)/2)^2 != length(A)){
@@ -19,11 +19,11 @@ cov2dist <- function(A, a = 1, inplace = FALSE)
    }else{
      #dyn.load("c_cov2dist.so")
      if(inplace){
-       tmp <- .Call('R_cov2dist', n, a, A)
+       tmp <- .Call('R_cov2dist', n, a, A, squared)
        #return(tmp)
      }else{
        out <- A[]
-       tmp <- .Call('R_cov2dist', n, a, out)
+       tmp <- .Call('R_cov2dist', n, a, out, squared)
        return(out)
      }
      #dyn.unload("c_cov2dist.so")

@@ -7,7 +7,7 @@
 
 The SFSI R-package solves penalized regression problems offering tools for the solutions to penalized selection indices. In this repository we maintain the latest (developing) version.
 
-*Last update: Jun 24, 2024*
+*Last update: Dec 01, 2026*
 
 ## Package installation
 
@@ -70,17 +70,20 @@ $$
 
 where $\alpha$ is a number between 0 and 1. The LASSO and Ridge Regression appear as special cases of the Elastic-Net when $\alpha = 1$ and $\alpha = 0$, respectively.
 
-Functions `LARS()` and `solveEN()` can be used to obtain solutions for $\hat{\boldsymbol{\beta}}_ i$ in the above penalized optimization problem taking $\textbf{P}_ x$ and $\textbf{G}_{xy}$ as inputs. The former function provides LASSO solutions for the entire $\lambda$ path using *Least Angle Regression* (Efron et al., 2004), and the later finds solutions for the Elastic-Net problem for given values of $\alpha$ and $\lambda$ via the *Coordinate Descent algorithm* (Friedman, 2007). 
+Functions `LARS()` and `solveEN()` can be used to obtain solutions for $\hat{\boldsymbol{\beta}}_ i$ in the above penalized optimization problem taking $\textbf{P}_ x$ and $\textbf{G}_{xy}$ as inputs. The former function provides LASSO solutions for the entire $\lambda$ path using *Least Angle Regression* (Efron et al., 2004), and the later finds solutions for the Elastic-Net problem for given values of $\alpha$ and $\lambda$ via the *Coordinate Descent algorithm* (Friedman, 2007).
 
-## Documentation (two applications)
+## Documentation (three applications)
 * **Application with high-throughput phenotypes:**
 Lopez-Cruz *et al.* (2020). [[Manuscript](https://www.nature.com/articles/s41598-020-65011-2)]. [[Documentation](http://htmlpreview.github.io/?https://github.com/MarcooLopez/SFSI/blob/master/inst/doc/SSI-documentation.html)].
 
 * **Application to Genomic Prediction:**
 Lopez-Cruz and de los Campos (2021). [[Manuscript](https://doi.org/10.1093/genetics/iyab030)]. [[Documentation](http://htmlpreview.github.io/?https://github.com/MarcooLopez/SFSI/blob/master/inst/doc/SGP-documentation.html)].
 
+* **Application to Multi-trait Genomic Prediction:**
+Lopez-Cruz and de los Campos (2025). [[Manuscript](https://acsess.onlinelibrary.wiley.com/doi/10.1002/tpg2.70050)].
+
 ## How to cite SFSI R-package
-* Lopez-Cruz M, Olson E, Rovere G, Crossa J, Dreisigacker S, Mondal S, Singh R & de los Campos G **(2020)**. Regularized selection indices for breeding value prediction using hyper-spectral image data. *Scientific Reports*, 10, 8195.
+* Lopez-Cruz M and de los Campos G **(2025)**. Multi-trait/environment sparse genomic prediction using the SFSI R-package. *The Plant Genome*, 18:e70050.
 
 ## Dataset
 The SFSI R-package contains a reduced version of the full data used in Lopez-Cruz *et al.* (2020) for the development of penalized selection indices. This full data can be found in this [repository](https://github.com/MarcooLopez/Data_for_Lopez-Cruz_et_al_2020).
